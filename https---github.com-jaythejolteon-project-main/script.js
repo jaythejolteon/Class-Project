@@ -183,6 +183,132 @@ if (savedDeadlinesList) {
     savedDeadlinesList.append(li);
   });
 }
+// Built-in assignment calendar uses the same saved deadlines as the dashboard.
+const assignmentCalendarGrid = document.querySelector("#assignment-calendar-grid");
+if (assignmentCalendarGrid) {
+  const monthLabel = document.querySelector("#assignment-calendar-month");
+  const selection = document.querySelector("#assignment-calendar-selection");
+  const currentMonth = new Date();
+  let displayYear = currentMonth.getFullYear();
+  let displayMonth = currentMonth.getMonth();
+  const selectedClass = "assignment-date-selected";
+
+  function deadlineDateKey(item) {
+    if (typeof item.date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(item.date)) return item.date;
+    const date = new Date(item.timestamp);
+    if (Number.isNaN(date.getTime())) return "";
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+  }
+
+  function displayDeadline(item) {
+    const parsedDate = new Date(item.timestamp);
+    const when = Number.isNaN(parsedDate.getTime())
+      ? item.date + (item.time ? " at " + item.time : "")
+      : parsedDate.toLocaleString([], {weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"});
+    selection.textContent = item.name + " — due " + when;
+  }
+
+  function renderAssignmentCalendar() {
+    const firstWeekday = new Date(displayYear, displayMonth, 1).getDay();
+    const daysInMonth = new Date(displayYear, displayMonth + 1, 0).getDate();
+    const deadlinesByDate = new Map();
+    getSavedDeadlines().forEach(item => {
+      const date = deadlineDateKey(item);
+      if (!date || !item.name) return;
+      if (!deadlinesByDate.has(date)) deadlinesByDate.set(date, []);
+      deadlinesByDate.get(date).push(item);
+    });
+    monthLabel.textContent = new Date(displayYear, displayMonth, 1).toLocaleString([], {month: "long", year: "numeric"});
+    assignmentCalendarGrid.replaceChildren();
+    ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(day => {
+      const heading = document.createElement("div");
+      heading.className = "assignment-weekday";
+      heading.textContent = day;
+      assignmentCalendarGrid.append(heading);
+    });
+    for (let i = 0; i < firstWeekday; i++) {
+      const blank = document.createElement("div");
+      blank.className = "assignment-day assignment-day-empty";
+      blank.setAttribute("aria-hidden", "true");
+      assignmentCalendarGrid.append(blank);
+    }
+    const todayKey = deadlineDateKey({timestamp: Date.now()});
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateKey = [displayYear, String(displayMonth + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
+      const cell = document.createElement("div");
+      cell.className = "assignment-day";
+      cell.setAttribute("role", "gridcell");
+      cell.setAttribute("aria-label", dateKey);
+      if (dateKey === todayKey) cell.classList.add("assignment-day-today");
+      const number = document.createElement("span");
+      number.className = "assignment-day-number";
+      number.textContent = String(day);
+      cell.append(number);
+      const dayDeadlines = (deadlinesByDate.get(dateKey) || []).sort((a, b) => Number(a.timestamp) - Number(b.timestamp));
+      dayDeadlines.forEach(item => {
+        const assignment = document.createElement("button");
+        assignment.type = "button";
+        assignment.className = "assignment-calendar-event";
+        assignment.textContent = item.name;
+        assignment.title = item.name + (item.time ? " — due " + item.time : "");
+        assignment.addEventListener("click", () => {
+          assignmentCalendarGrid.querySelectorAll("." + selectedClass).forEach(selected => selected.classList.remove(selectedClass));
+          assignment.classList.add(selectedClass);
+          displayDeadline(item);
+        });
+        cell.append(assignment);
+      });
+      assignmentCalendarGrid.append(cell);
+    }
+  }
+
+  function jumpToDeadline(item) {
+    const dateKey = deadlineDateKey(item);
+    if (!dateKey) return;
+    const [year, month] = dateKey.split("-").map(Number);
+    displayYear = year;
+    displayMonth = month - 1;
+    renderAssignmentCalendar();
+    displayDeadline(item);
+    document.querySelector(".assignment-calendar").scrollIntoView({behavior: "smooth", block: "start"});
+  }
+
+  // Existing saved assignment names also jump straight to their month and date.
+  if (savedDeadlinesList) {
+    Array.from(savedDeadlinesList.children).forEach((li, index) => {
+      const item = getSavedDeadlines().sort((a, b) => a.timestamp - b.timestamp)[index];
+      const title = li.querySelector("h3");
+      if (!item || !title) return;
+      const linkButton = document.createElement("button");
+      linkButton.type = "button";
+      linkButton.className = "assignment-list-link";
+      linkButton.textContent = item.name;
+      linkButton.addEventListener("click", () => jumpToDeadline(item));
+      title.replaceChildren(linkButton);
+    });
+  }
+
+  document.querySelector("#assignment-calendar-prev").addEventListener("click", () => {
+    const previous = new Date(displayYear, displayMonth - 1, 1);
+    displayYear = previous.getFullYear();
+    displayMonth = previous.getMonth();
+    renderAssignmentCalendar();
+  });
+  document.querySelector("#assignment-calendar-next").addEventListener("click", () => {
+    const next = new Date(displayYear, displayMonth + 1, 1);
+    displayYear = next.getFullYear();
+    displayMonth = next.getMonth();
+    renderAssignmentCalendar();
+  });
+  document.querySelector("#assignment-calendar-today").addEventListener("click", () => {
+    const now = new Date();
+    displayYear = now.getFullYear();
+    displayMonth = now.getMonth();
+    renderAssignmentCalendar();
+  });
+  renderAssignmentCalendar();
+}
+
 if (notificationButton && calendarStatus) {
   let remindersEnabled = localStorage.getItem(reminderStorageKey) === "true";
   const notified = new Set();
