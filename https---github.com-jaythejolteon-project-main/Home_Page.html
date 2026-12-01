@@ -1,56 +1,69 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Home Page</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyTrack Dashboard</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-   
     <header class="site-header">
         <h1>StudyTrack</h1>
-            <nav aria-label="Main navigation">
-                <a href="Home_Page.html">Dashboard</a>
-                <a href="Calender.html">Calendar</a>
-            </nav>
+        <nav aria-label="Main navigation">
+            <a href="Home_Page.html" aria-current="page">Dashboard</a>
+            <a href="Calender.html">Calendar</a>
+        </nav>
     </header>
 
     <main class="dashboard">
         <section class="hero">
             <p class="eyebrow">YOUR STUDENT PLANNER</p>
             <h2>Stay ahead of every deadline.</h2>
-            <p>Check your assignment deadline and plan your study time.</p>
+            <p>Check assignment deadlines and keep your schedule organized.</p>
         </section>
 
         <section class="card" aria-labelledby="checker-title">
             <h2 id="checker-title">Assignment Deadline Checker</h2>
             <p>Enter your assignment details to check its urgency.</p>
+            <form id="deadline-form">
+                <label for="assignment-name">Assignment name</label>
+                <input type="text" id="assignment-name" placeholder="e.g. History essay" required>
+                <label for="due-date">Due date</label>
+                <input type="date" id="due-date" required>
+                <button type="submit">Check my deadline</button>
+            </form>
+            <p id="deadline-result" class="result" role="status" aria-live="polite">Your deadline reminder will appear here.</p>
+        </section>
 
-        <form id="deadline-form">
-            <label for="assignment-name">Assignment name</label>
-            <input
-                type="text"
-                id="assignment-name"
-                placeholder="e.g. History essay"
-                required
-            >
+        <section class="event-planner card" aria-labelledby="event-form-title">
+            <h2 id="event-form-title">Add a calendar event</h2>
+            <p>Add a class, assignment, test, or anything you want to remember.</p>
+            <form id="event-form">
+                <label for="event-title">Event title</label>
+                <input id="event-title" name="title" type="text" maxlength="120" placeholder="e.g. Biology test" required>
+                <div class="event-fields">
+                    <div>
+                        <label for="event-date">Date</label>
+                        <input id="event-date" name="date" type="date" required>
+                    </div>
+                    <div>
+                        <label for="event-time">Time</label>
+                        <input id="event-time" name="time" type="time" required>
+                    </div>
+                </div>
+                <label for="event-description">Notes (optional)</label>
+                <textarea id="event-description" name="description" rows="3" maxlength="500" placeholder="Add a location or a few details"></textarea>
+                <button type="submit">Add event</button>
+                <p id="event-feedback" class="event-feedback" role="status" aria-live="polite"></p>
+            </form>
+        </section>
 
-            <label for="due-date">Due date</label>
-            <input type="date" id="due-date" required>
-
-            <button type="submit">Check my deadline</button>
-        </form>
-
-        <p id="deadline-result"
-            class="result"
-            role="status"
-            aria-live="polite">
-            Your deadline reminder will appear here.
-        </p>
+        <section class="saved-events card" aria-labelledby="saved-events-title">
+            <h2 id="saved-events-title">Your events</h2>
+            <p id="events-empty">No events yet. Add one using the form above.</p>
+            <ul id="event-list" class="event-list"></ul>
         </section>
     </main>
-
     <script src="script.js" defer></script>
-
-
 </body>
 </html>
