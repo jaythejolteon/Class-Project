@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyTrack Calendar</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="site-header">
+        <h1>StudyTrack</h1>
+        <nav aria-label="Main navigation">
+            <a href="Home_Page.html">Dashboard</a>
+            <a href="Calender.html" aria-current="page">Calendar</a>
+        </nav>
+    </header>
+
+    <main class="calendar-page">
+        <section class="calendar-heading">
+            <div>
+                <p class="eyebrow">YOUR STUDENT PLANNER</p>
+                <h2>Calendar</h2>
+                <p>View assignments, tests, and important dates at a glance.</p>
+                <time id="live-clock" class="live-clock" aria-live="off"></time>
+            </div>
+            <button id="notify" class="notification-button" type="button">
+                Enable reminders
+            </button>
+        </section>
+
+        <section class="calendar-card" aria-label="StudyTrack calendar">
+            <iframe
+                title="StudyTrack Google Calendar"
+                src="https://calendar.google.com/calendar/embed?src=e85f72d428e33f291cdb890d60a97392c4bf70a3e046c698c560a16f32bff619%40group.calendar.google.com&ctz=America%2FNew_York"
+                loading="lazy"
+            ></iframe>
+        </section>
+
+        <p id="demo-logs" class="calendar-status" role="status" aria-live="polite">
+            Reminders are currently off.
+        </p>
+    </main>
+
+    <script src="script.js" defer></script>
+</body>
+</html>
