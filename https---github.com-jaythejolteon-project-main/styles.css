@@ -343,7 +343,12 @@ nav a:focus-visible {
   .event-item { align-items: flex-start; }
 }
 
-/* Assignment due dates shown directly on the StudyTrack calendar. */
+/* BUILT-IN ASSIGNMENT CALENDAR
+   The grid has 7 equal columns (one per weekday).
+   Each date cell contains the day number and clickable assignment names.
+   Purple borders mark today; dark purple highlights the selected assignment.
+   The media query below makes the grid more compact on small screens.
+*/
 .assignment-calendar { margin: 24px 0; }
 .assignment-calendar-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
 .assignment-calendar-toolbar h2 { margin: 0; }
