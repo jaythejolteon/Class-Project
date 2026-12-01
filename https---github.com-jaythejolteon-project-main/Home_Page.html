@@ -23,6 +23,7 @@
         <section class="card" aria-labelledby="checker-title">
             <h2 id="checker-title">Assignment Deadline Checker</h2>
             <p>Enter your assignment details to check its urgency.</p>
+            <!-- script.js reads this form when submitted, checks urgency, and saves assignments locally. -->
             <form id="deadline-form">
                 <label for="assignment-name">Assignment name</label>
                 <input type="text" id="assignment-name" placeholder="e.g. History essay" required>
@@ -39,6 +40,7 @@
                 <button type="submit">Check my deadline</button>
             </form>
             <p id="deadline-result" class="result" role="status" aria-live="polite">Your deadline reminder will appear here.</p>
+            <!-- Open Calendar to see the saved assignments in its list and month grid. -->
             <p><a href="Calender.html">View your saved deadlines in the calendar</a></p>
         </section>
     </main>
