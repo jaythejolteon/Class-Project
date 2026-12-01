@@ -14,6 +14,19 @@ if (liveClock) {
   setInterval(updateLiveClock, 1000);
 }
 
+const deadlineStorageKey = "studytrack-assignment-deadlines";
+const reminderStorageKey = "studytrack-reminders-enabled";
+
+function getSavedDeadlines() {
+  try { const items = JSON.parse(localStorage.getItem(deadlineStorageKey) || "[]"); return Array.isArray(items) ? items : []; }
+  catch { return []; }
+}
+function saveDeadline(item) {
+  const items = getSavedDeadlines().filter(saved => saved.id !== item.id);
+  items.push(item);
+  localStorage.setItem(deadlineStorageKey, JSON.stringify(items));
+}
+
 if (deadlineForm) {
   const assignmentInput = document.querySelector("#assignment-name");
   const dueDateInput = document.querySelector("#due-date");
@@ -36,6 +49,8 @@ if (deadlineForm) {
     const deadline = new Date(year, month - 1, day, hour, minute);
     const now = new Date();
     const remainingMs = deadline.getTime() - now.getTime();
+    const savedDeadline = { id: assignmentName + "|" + dueDate + "|" + dueTime, name: assignmentName, date: dueDate, time: dueTime, timestamp: deadline.getTime() };
+    try { saveDeadline(savedDeadline); } catch { /* Keep the checker usable if storage is unavailable. */ }
     const hoursLeft = Math.floor(remainingMs / 3600000);
     const daysLeft = Math.floor(hoursLeft / 24);
     const dueLabel = deadline.toLocaleString([], {
@@ -150,26 +165,60 @@ if (eventForm) {
 
 const notificationButton = document.querySelector("#notify");
 const calendarStatus = document.querySelector("#demo-logs");
-if (notificationButton) {
-  if ("Notification" in window && Notification.permission === "granted") {
-    calendarStatus.textContent = "Reminders are enabled.";
-    notificationButton.textContent = "Reminders enabled";
-    notificationButton.disabled = true;
+const savedDeadlinesList = document.querySelector("#saved-deadlines");
+const deadlinesEmpty = document.querySelector("#deadlines-empty");
+if (savedDeadlinesList) {
+  const deadlines = getSavedDeadlines().sort((a, b) => a.timestamp - b.timestamp);
+  deadlinesEmpty.hidden = deadlines.length > 0;
+  deadlines.forEach(item => {
+    const li = document.createElement("li");
+    li.className = "event-item";
+    const details = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = item.name;
+    const when = document.createElement("p");
+    when.textContent = new Date(item.timestamp).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    details.append(title, when);
+    li.append(details);
+    savedDeadlinesList.append(li);
+  });
+}
+if (notificationButton && calendarStatus) {
+  let remindersEnabled = localStorage.getItem(reminderStorageKey) === "true";
+  function updateReminderControl() {
+    notificationButton.textContent = remindersEnabled ? "Turn reminders off" : "Turn reminders on";
+    notificationButton.setAttribute("aria-pressed", String(remindersEnabled));
+    calendarStatus.textContent = remindersEnabled ? "Reminders are on. They stay on until you turn them off." : "Reminders are off.";
   }
+  updateReminderControl();
   notificationButton.addEventListener("click", async () => {
-    if (!("Notification" in window)) {
+    if (!remindersEnabled && "Notification" in window && Notification.permission === "default") {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        calendarStatus.textContent = "Browser notification permission was not granted. Reminder preference remains off.";
+        return;
+      }
+    }
+    if (!remindersEnabled && !("Notification" in window)) {
       calendarStatus.textContent = "This browser does not support notifications.";
       return;
     }
-    const permission = await Notification.requestPermission();
-    if (permission === "granted") {
-      calendarStatus.textContent = "Reminders are enabled.";
-      notificationButton.textContent = "Reminders enabled";
-      notificationButton.disabled = true;
-    } else if (permission === "denied") {
-      calendarStatus.textContent = "Notification access was denied.";
-    } else {
-      calendarStatus.textContent = "Notification permission was not granted.";
-    }
+    remindersEnabled = !remindersEnabled;
+    localStorage.setItem(reminderStorageKey, String(remindersEnabled));
+    updateReminderControl();
   });
+  if (remindersEnabled && "Notification" in window && Notification.permission === "granted") {
+    const sent = new Set();
+    function checkDueReminders() {
+      const now = Date.now();
+      getSavedDeadlines().forEach(item => {
+        if (!sent.has(item.id) && item.timestamp > now && item.timestamp - now <= 15 * 60 * 1000) {
+          new Notification("Upcoming deadline: " + item.name, { body: "Due " + new Date(item.timestamp).toLocaleString() });
+          sent.add(item.id);
+        }
+      });
+    }
+    checkDueReminders();
+    setInterval(checkDueReminders, 30000);
+  }
 }
