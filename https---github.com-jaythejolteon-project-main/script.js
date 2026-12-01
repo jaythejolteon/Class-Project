@@ -185,40 +185,67 @@ if (savedDeadlinesList) {
 }
 if (notificationButton && calendarStatus) {
   let remindersEnabled = localStorage.getItem(reminderStorageKey) === "true";
-  function updateReminderControl() {
+  const notified = new Set();
+
+  function updateReminderControl(message) {
     notificationButton.textContent = remindersEnabled ? "Turn reminders off" : "Turn reminders on";
     notificationButton.setAttribute("aria-pressed", String(remindersEnabled));
-    calendarStatus.textContent = remindersEnabled ? "Reminders are on. They stay on until you turn them off." : "Reminders are off.";
+    calendarStatus.textContent = message || (remindersEnabled
+      ? "Reminders are on. Keep this calendar open to receive pop-up notifications."
+      : "Reminders are off.");
   }
+
+  function checkDueReminders() {
+    if (!remindersEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
+    const now = Date.now();
+    getSavedDeadlines().forEach(item => {
+      const remaining = item.timestamp - now;
+      if (!notified.has(item.id) && remaining > 0 && remaining <= 15 * 60 * 1000) {
+        try {
+          new Notification("Upcoming deadline: " + item.name, {
+            body: "Due " + new Date(item.timestamp).toLocaleString(),
+            tag: "studytrack-" + item.id
+          });
+          notified.add(item.id);
+        } catch (error) {
+          calendarStatus.textContent = "Could not show a notification. Check your browser and computer notification settings.";
+        }
+      }
+    });
+  }
+
   updateReminderControl();
   notificationButton.addEventListener("click", async () => {
-    if (!remindersEnabled && "Notification" in window && Notification.permission === "default") {
+    if (remindersEnabled) {
+      remindersEnabled = false;
+      localStorage.setItem(reminderStorageKey, "false");
+      updateReminderControl("Reminders are off.");
+      return;
+    }
+
+    if (!("Notification" in window)) {
+      updateReminderControl("This browser does not support desktop notifications.");
+      return;
+    }
+    if (Notification.permission === "denied") {
+      updateReminderControl("Notifications are blocked by your browser. Allow them in this site's browser settings, then click Turn reminders on.");
+      return;
+    }
+    if (Notification.permission !== "granted") {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        calendarStatus.textContent = "Browser notification permission was not granted. Reminder preference remains off.";
+        updateReminderControl("Notification permission was not granted. Allow notifications in browser settings to turn reminders on.");
         return;
       }
     }
-    if (!remindersEnabled && !("Notification" in window)) {
-      calendarStatus.textContent = "This browser does not support notifications.";
-      return;
-    }
-    remindersEnabled = !remindersEnabled;
-    localStorage.setItem(reminderStorageKey, String(remindersEnabled));
-    updateReminderControl();
-  });
-  if (remindersEnabled && "Notification" in window && Notification.permission === "granted") {
-    const sent = new Set();
-    function checkDueReminders() {
-      const now = Date.now();
-      getSavedDeadlines().forEach(item => {
-        if (!sent.has(item.id) && item.timestamp > now && item.timestamp - now <= 15 * 60 * 1000) {
-          new Notification("Upcoming deadline: " + item.name, { body: "Due " + new Date(item.timestamp).toLocaleString() });
-          sent.add(item.id);
-        }
-      });
-    }
+
+    remindersEnabled = true;
+    localStorage.setItem(reminderStorageKey, "true");
+    updateReminderControl("Reminders are on. Keep this calendar open to receive pop-up notifications.");
     checkDueReminders();
-    setInterval(checkDueReminders, 30000);
-  }
+  });
+
+  // Notifications are checked while the Calendar page is open.
+  checkDueReminders();
+  setInterval(checkDueReminders, 30000);
 }
