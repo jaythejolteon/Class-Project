@@ -17,29 +17,49 @@ if (liveClock) {
 if (deadlineForm) {
   const assignmentInput = document.querySelector("#assignment-name");
   const dueDateInput = document.querySelector("#due-date");
+  const dueTimeInput = document.querySelector("#due-time");
   const deadlineResult = document.querySelector("#deadline-result");
+
   deadlineForm.addEventListener("submit", function (event) {
     event.preventDefault();
     const assignmentName = assignmentInput.value.trim();
     const dueDate = dueDateInput.value;
-    if (!assignmentName || !dueDate) {
-      deadlineResult.textContent = "Please enter an assignment name and due date.";
+    const dueTime = dueTimeInput.value;
+    if (!assignmentName || !dueDate || !dueTime) {
+      deadlineResult.textContent = "Please enter an assignment name, due date, and due time.";
       deadlineResult.className = "result error";
       return;
     }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const deadline = new Date(dueDate + "T00:00:00");
-    const daysLeft = Math.round((deadline.getTime() - today.getTime()) / 86400000);
-    if (daysLeft < 0) {
-      deadlineResult.textContent = assignmentName + " is overdue. Please check your deadline.";
+
+    const [year, month, day] = dueDate.split("-").map(Number);
+    const [hour, minute] = dueTime.split(":").map(Number);
+    const deadline = new Date(year, month - 1, day, hour, minute);
+    const now = new Date();
+    const remainingMs = deadline.getTime() - now.getTime();
+    const hoursLeft = Math.floor(remainingMs / 3600000);
+    const daysLeft = Math.floor(hoursLeft / 24);
+    const dueLabel = deadline.toLocaleString([], {
+      weekday: "short", month: "short", day: "numeric",
+      hour: "numeric", minute: "2-digit"
+    });
+
+    if (remainingMs < 0) {
+      deadlineResult.textContent = assignmentName + " is overdue (deadline was " + dueLabel + ").";
       deadlineResult.className = "result error";
-    } else if (daysLeft <= 2) {
-      const timing = daysLeft === 0 ? "today" : daysLeft === 1 ? "tomorrow" : "in 2 days";
-      deadlineResult.textContent = "Reminder: " + assignmentName + " is due " + timing + ". Start working on it now!";
+    } else if (remainingMs <= 48 * 3600000) {
+      let remaining;
+      if (hoursLeft >= 1) {
+        const minutesLeft = Math.floor((remainingMs % 3600000) / 60000);
+        remaining = hoursLeft + " hour" + (hoursLeft === 1 ? "" : "s") +
+          (minutesLeft ? " and " + minutesLeft + " minute" + (minutesLeft === 1 ? "" : "s") : "");
+      } else {
+        const minutesLeft = Math.max(1, Math.ceil(remainingMs / 60000));
+        remaining = minutesLeft + " minute" + (minutesLeft === 1 ? "" : "s");
+      }
+      deadlineResult.textContent = "Reminder: " + assignmentName + " is due in " + remaining + " (" + dueLabel + ").";
       deadlineResult.className = "result warning";
     } else {
-      deadlineResult.textContent = assignmentName + " is not due soon. You have " + daysLeft + " days to prepare.";
+      deadlineResult.textContent = assignmentName + " is due " + dueLabel + ". You have " + daysLeft + " days to prepare.";
       deadlineResult.className = "result success";
     }
   });
@@ -61,11 +81,8 @@ if (eventForm) {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
       return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
+    } catch { return []; }
   }
-
   function saveEvents(events) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(events));
@@ -75,14 +92,10 @@ if (eventForm) {
       return false;
     }
   }
-
   function renderEvents() {
-    const events = readEvents().sort((a, b) =>
-      (a.date + "T" + a.time).localeCompare(b.date + "T" + b.time)
-    );
+    const events = readEvents().sort((a, b) => (a.date + "T" + a.time).localeCompare(b.date + "T" + b.time));
     eventList.replaceChildren();
     emptyMessage.hidden = events.length > 0;
-
     events.forEach((item) => {
       const li = document.createElement("li");
       li.className = "event-item";
@@ -90,10 +103,8 @@ if (eventForm) {
       const heading = document.createElement("h3");
       heading.textContent = item.title;
       const when = document.createElement("p");
-      const eventDate = new Date(item.date + "T" + item.time);
-      when.textContent = eventDate.toLocaleString([], {
-        weekday: "short", month: "short", day: "numeric",
-        hour: "numeric", minute: "2-digit"
+      when.textContent = new Date(item.date + "T" + item.time).toLocaleString([], {
+        weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
       });
       details.append(heading, when);
       if (item.description) {
@@ -108,14 +119,12 @@ if (eventForm) {
       remove.textContent = "Remove";
       remove.setAttribute("aria-label", "Remove " + item.title);
       remove.addEventListener("click", () => {
-        const remaining = readEvents().filter((event) => event.id !== item.id);
-        if (saveEvents(remaining)) renderEvents();
+        if (saveEvents(readEvents().filter((savedEvent) => savedEvent.id !== item.id))) renderEvents();
       });
       li.append(details, remove);
       eventList.append(li);
     });
   }
-
   eventForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const title = titleInput.value.trim();
