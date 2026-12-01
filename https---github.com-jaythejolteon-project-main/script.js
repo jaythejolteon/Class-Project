@@ -1,5 +1,8 @@
+// The JavaScript file is shared by Dashboard and Calendar.
+// Each feature runs only when its matching HTML element exists on the current page.
 const deadlineForm = document.querySelector("#deadline-form");
 
+// Update the clock once per second on the Calendar page.
 const liveClock = document.querySelector("#live-clock");
 if (liveClock) {
   function updateLiveClock() {
@@ -14,19 +17,24 @@ if (liveClock) {
   setInterval(updateLiveClock, 1000);
 }
 
+// localStorage stores deadlines in THIS browser, not in GitHub or Google Calendar.
+// Both pages use the same key so assignments entered on the Dashboard are visible on Calendar.
 const deadlineStorageKey = "studytrack-assignment-deadlines";
 const reminderStorageKey = "studytrack-reminders-enabled";
 
+// Read and parse saved assignments. If storage is empty or corrupt, use an empty list.
 function getSavedDeadlines() {
   try { const items = JSON.parse(localStorage.getItem(deadlineStorageKey) || "[]"); return Array.isArray(items) ? items : []; }
   catch { return []; }
 }
+// Replace an assignment with the same ID, then save the full list.
 function saveDeadline(item) {
   const items = getSavedDeadlines().filter(saved => saved.id !== item.id);
   items.push(item);
   localStorage.setItem(deadlineStorageKey, JSON.stringify(items));
 }
 
+// DASHBOARD: get the form values, save the deadline, and show how urgent it is.
 if (deadlineForm) {
   const assignmentInput = document.querySelector("#assignment-name");
   const dueDateInput = document.querySelector("#due-date");
@@ -44,11 +52,13 @@ if (deadlineForm) {
       return;
     }
 
+    // Build a local Date from the selected day and time to calculate time remaining.
     const [year, month, day] = dueDate.split("-").map(Number);
     const [hour, minute] = dueTime.split(":").map(Number);
     const deadline = new Date(year, month - 1, day, hour, minute);
     const now = new Date();
     const remainingMs = deadline.getTime() - now.getTime();
+    // Save the name and due date for the calendar and browser reminders.
     const savedDeadline = { id: assignmentName + "|" + dueDate + "|" + dueTime, name: assignmentName, date: dueDate, time: dueTime, timestamp: deadline.getTime() };
     try { saveDeadline(savedDeadline); } catch { /* Keep the checker usable if storage is unavailable. */ }
     const hoursLeft = Math.floor(remainingMs / 3600000);
@@ -58,6 +68,7 @@ if (deadlineForm) {
       hour: "numeric", minute: "2-digit"
     });
 
+    // Display overdue, due soon (within 48 hours), or later deadlines differently.
     if (remainingMs < 0) {
       deadlineResult.textContent = assignmentName + " is overdue (deadline was " + dueLabel + ").";
       deadlineResult.className = "result error";
@@ -80,7 +91,8 @@ if (deadlineForm) {
   });
 }
 
-// Calendar events are saved in this browser using localStorage.
+// OPTIONAL EVENT FORM: this code only runs if a page includes #event-form.
+// These events use a separate localStorage key from assignment deadlines.
 const eventForm = document.querySelector("#event-form");
 if (eventForm) {
   const titleInput = document.querySelector("#event-title");
@@ -163,6 +175,7 @@ if (eventForm) {
   renderEvents();
 }
 
+// CALENDAR: render the saved assignment list under "Saved assignment deadlines".
 const notificationButton = document.querySelector("#notify");
 const calendarStatus = document.querySelector("#demo-logs");
 const savedDeadlinesList = document.querySelector("#saved-deadlines");
@@ -183,7 +196,8 @@ if (savedDeadlinesList) {
     savedDeadlinesList.append(li);
   });
 }
-// Built-in assignment calendar uses the same saved deadlines as the dashboard.
+// BUILT-IN ASSIGNMENT CALENDAR: reads the same saved deadlines as the Dashboard.
+// This is a separate calendar from the embedded Google Calendar below it.
 const assignmentCalendarGrid = document.querySelector("#assignment-calendar-grid");
 if (assignmentCalendarGrid) {
   const monthLabel = document.querySelector("#assignment-calendar-month");
@@ -193,6 +207,7 @@ if (assignmentCalendarGrid) {
   let displayMonth = currentMonth.getMonth();
   const selectedClass = "assignment-date-selected";
 
+  // Convert each deadline into a YYYY-MM-DD key so it can be placed in a day cell.
   function deadlineDateKey(item) {
     if (typeof item.date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(item.date)) return item.date;
     const date = new Date(item.timestamp);
@@ -200,6 +215,7 @@ if (assignmentCalendarGrid) {
     return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
   }
 
+  // Show the selected assignment name and its due date beneath the month grid.
   function displayDeadline(item) {
     const parsedDate = new Date(item.timestamp);
     const when = Number.isNaN(parsedDate.getTime())
@@ -208,6 +224,8 @@ if (assignmentCalendarGrid) {
     selection.textContent = item.name + " — due " + when;
   }
 
+  // Build the month grid: weekday headings, blank leading cells, then numbered days.
+  // Group assignments by due date, and add one clickable button for each assignment.
   function renderAssignmentCalendar() {
     const firstWeekday = new Date(displayYear, displayMonth, 1).getDay();
     const daysInMonth = new Date(displayYear, displayMonth + 1, 0).getDate();
@@ -251,6 +269,7 @@ if (assignmentCalendarGrid) {
         assignment.className = "assignment-calendar-event";
         assignment.textContent = item.name;
         assignment.title = item.name + (item.time ? " — due " + item.time : "");
+        // Clicking the assignment highlights it and displays its deadline.
         assignment.addEventListener("click", () => {
           assignmentCalendarGrid.querySelectorAll("." + selectedClass).forEach(selected => selected.classList.remove(selectedClass));
           assignment.classList.add(selectedClass);
@@ -262,6 +281,7 @@ if (assignmentCalendarGrid) {
     }
   }
 
+  // When a name in the saved-deadlines list is clicked, open its month and scroll to the calendar.
   function jumpToDeadline(item) {
     const dateKey = deadlineDateKey(item);
     if (!dateKey) return;
@@ -288,6 +308,7 @@ if (assignmentCalendarGrid) {
     });
   }
 
+  // The arrows change months; Today jumps back to the current month.
   document.querySelector("#assignment-calendar-prev").addEventListener("click", () => {
     const previous = new Date(displayYear, displayMonth - 1, 1);
     displayYear = previous.getFullYear();
@@ -309,8 +330,11 @@ if (assignmentCalendarGrid) {
   renderAssignmentCalendar();
 }
 
+// DESKTOP REMINDERS: run only on the Calendar page.
+// The browser must support notifications and the user must grant permission.
 if (notificationButton && calendarStatus) {
   let remindersEnabled = localStorage.getItem(reminderStorageKey) === "true";
+  // Prevent repeat popups for the same assignment during this page visit.
   const notified = new Set();
 
   function updateReminderControl(message) {
@@ -321,6 +345,7 @@ if (notificationButton && calendarStatus) {
       : "Reminders are off.");
   }
 
+  // Notify when an assignment is due within the next 15 minutes (not after it is due).
   function checkDueReminders() {
     if (!remindersEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
     const now = Date.now();
@@ -341,6 +366,8 @@ if (notificationButton && calendarStatus) {
   }
 
   updateReminderControl();
+  // Turning reminders on asks permission from the browser if needed.
+  // Turning them off saves the disabled setting to localStorage.
   notificationButton.addEventListener("click", async () => {
     if (remindersEnabled) {
       remindersEnabled = false;
@@ -371,7 +398,8 @@ if (notificationButton && calendarStatus) {
     checkDueReminders();
   });
 
-  // Notifications are checked while the Calendar page is open.
+  // Check immediately, then every 30 seconds WHILE THIS PAGE IS OPEN.
+  // Closing the page stops checks: background push would require a server and service worker.
   checkDueReminders();
   setInterval(checkDueReminders, 30000);
 }
