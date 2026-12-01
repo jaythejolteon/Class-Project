@@ -14,7 +14,6 @@
             <a href="Calender.html" aria-current="page">Calendar</a>
         </nav>
     </header>
-
     <main class="calendar-page">
         <section class="calendar-heading">
             <div>
@@ -25,42 +24,11 @@
             </div>
             <button id="notify" class="notification-button" type="button">Enable reminders</button>
         </section>
-
-        <section class="event-planner card" aria-labelledby="event-form-title">
-            <h2 id="event-form-title">Add a calendar event</h2>
-            <p>Add a class, assignment, test, or anything you want to remember.</p>
-            <form id="event-form">
-                <label for="event-title">Event title</label>
-                <input id="event-title" name="title" type="text" maxlength="120" placeholder="e.g. Biology test" required>
-                <div class="event-fields">
-                    <div>
-                        <label for="event-date">Date</label>
-                        <input id="event-date" name="date" type="date" required>
-                    </div>
-                    <div>
-                        <label for="event-time">Time</label>
-                        <input id="event-time" name="time" type="time" required>
-                    </div>
-                </div>
-                <label for="event-description">Notes (optional)</label>
-                <textarea id="event-description" name="description" rows="3" maxlength="500" placeholder="Add a location or a few details"></textarea>
-                <button type="submit">Add event</button>
-                <p id="event-feedback" class="event-feedback" role="status" aria-live="polite"></p>
-            </form>
-        </section>
-
-        <section class="saved-events card" aria-labelledby="saved-events-title">
-            <h2 id="saved-events-title">Your events</h2>
-            <p id="events-empty">No events yet. Add one using the form above.</p>
-            <ul id="event-list" class="event-list"></ul>
-        </section>
-
         <section class="calendar-card" aria-label="StudyTrack Google Calendar">
             <iframe title="StudyTrack Google Calendar"
                 src="https://calendar.google.com/calendar/embed?src=e85f72d428e33f291cdb890d60a97392c4bf70a3e046c698c560a16f32bff619%40group.calendar.google.com&ctz=America%2FNew_York"
                 loading="lazy"></iframe>
         </section>
-
         <p id="demo-logs" class="calendar-status" role="status" aria-live="polite">Reminders are currently off.</p>
     </main>
     <script src="script.js" defer></script>
