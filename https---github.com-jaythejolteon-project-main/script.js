@@ -402,11 +402,9 @@ if (assignmentCalendarGrid) {
 // REMINDER SETTINGS: frequency is chosen on Dashboard and shared with Calendar.
 const reminderFrequencySelect = document.querySelector("#reminder-frequency");
 const reminderFrequencyStatus = document.querySelector("#reminder-frequency-status");
-const calendarReminderFrequency = document.querySelector("#calendar-reminder-frequency");
 function syncReminderFrequencyDisplay() {
   const choice = readReminderOption();
   if (reminderFrequencySelect) reminderFrequencySelect.value = choice.value;
-  if (calendarReminderFrequency) calendarReminderFrequency.textContent = choice.label;
 }
 syncReminderFrequencyDisplay();
 if (reminderFrequencySelect) {
@@ -424,19 +422,23 @@ if (reminderFrequencySelect) {
   });
 }
 
-// DESKTOP REMINDERS: run on either the Dashboard or Calendar while the page is open.
-if (notificationButton && calendarStatus) {
+// Reminder controls belong to Dashboard. Notifications can still run on Calendar.
+if (notificationButton || document.querySelector(".calendar-page")) {
   let remindersEnabled = false;
   try { remindersEnabled = localStorage.getItem(reminderStorageKey) === "true"; } catch {}
   // This in-memory backup prevents repeat pop-ups if browser storage is unavailable.
   const notifiedThisPage = new Map();
 
   function updateReminderControl(message) {
-    notificationButton.textContent = remindersEnabled ? "Turn reminders off" : "Turn reminders on";
-    notificationButton.setAttribute("aria-pressed", String(remindersEnabled));
-    calendarStatus.textContent = message || (remindersEnabled
-      ? "Reminders are on — " + readReminderOption().label + ". Keep this page open for pop-up notifications."
-      : "Reminders are off.");
+    if (notificationButton) {
+      notificationButton.textContent = remindersEnabled ? "Turn reminders off" : "Turn reminders on";
+      notificationButton.setAttribute("aria-pressed", String(remindersEnabled));
+    }
+    if (calendarStatus) {
+      calendarStatus.textContent = message || (remindersEnabled
+        ? "Reminders are on — " + readReminderOption().label + ". Keep this page open for pop-up notifications."
+        : "Reminders are off.");
+    }
   }
 
   // Respect the selected interval, and don't notify after an assignment is due.
@@ -471,7 +473,7 @@ if (notificationButton && calendarStatus) {
         history[item.id] = now;
         changed = true;
       } catch {
-        calendarStatus.textContent = "Could not show a notification. Check your browser and computer notification settings.";
+        if (calendarStatus) calendarStatus.textContent = "Could not show a notification. Check your browser and computer notification settings.";
       }
     }
     if (changed) {
@@ -481,7 +483,7 @@ if (notificationButton && calendarStatus) {
 
   updateReminderControl();
   // Ask permission in response to a user click; store the on/off setting for both pages.
-  notificationButton.addEventListener("click", async () => {
+  if (notificationButton) notificationButton.addEventListener("click", async () => {
     if (remindersEnabled) {
       remindersEnabled = false;
       try { localStorage.setItem(reminderStorageKey, "false"); } catch {}
@@ -523,15 +525,3 @@ if (notificationButton && calendarStatus) {
   setInterval(checkDueReminders, 30000);
 }
 
-// Hide the reminder status without changing whether notifications are enabled.
-const dismissReminderStatus = document.querySelector("#dismiss-reminder-status");
-if (dismissReminderStatus && calendarStatus) {
-  dismissReminderStatus.addEventListener("click", () => {
-    calendarStatus.hidden = true;
-    dismissReminderStatus.hidden = true;
-  });
-  if (notificationButton) notificationButton.addEventListener("click", () => {
-    calendarStatus.hidden = false;
-    dismissReminderStatus.hidden = false;
-  });
-}

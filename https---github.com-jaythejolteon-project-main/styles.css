@@ -167,7 +167,7 @@ nav a:focus-visible {
 }
 /* Compact status label instead of an oversized black reminder box. */
 #demo-logs { max-width: 100%; height: auto; background: #ece9ff; overflow-wrap: anywhere; }
-#demo-logs[hidden], #dismiss-reminder-status[hidden] { display: none; }
+#demo-logs[hidden] { display: none; }
 
 .calendar-page {
   width: min(100% - 32px, 1180px);
@@ -351,18 +351,14 @@ nav a:focus-visible {
 }
 
 /* Saved assignment and reminder controls */
-.section-toolbar, .reminder-status-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.section-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .section-toolbar { margin-bottom: 12px; }
 .section-toolbar h2 { margin: 0; }
-.reminder-status-toolbar { margin-top: 16px; }
-.reminder-status-toolbar .calendar-status { margin: 0; }
-.danger-button, .secondary-button { border-radius: 9px; padding: 10px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.danger-button { border-radius: 9px; padding: 10px 14px; font: inherit; font-weight: 700; cursor: pointer; }
 .danger-button { border: 1px solid #b42332; background: #b42332; color: #fff; }
 .danger-button:hover:not(:disabled) { background: #8d1522; }
 .danger-button:disabled { opacity: .5; cursor: not-allowed; }
-.secondary-button { border: 1px solid #d9d6e8; background: #fff; color: #5140bc; }
-.secondary-button:hover { background: #f3f0ff; }
-:where(.danger-button,.secondary-button,.remove-event):focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+:where(.danger-button,.remove-event):focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
 @media (max-width: 520px) { .section-toolbar { align-items: stretch; } }
 
 
@@ -386,7 +382,6 @@ nav a:focus-visible {
 .settings-help { font-size: .92rem; }
 .settings-feedback { min-height: 1.5em; margin: 8px 0; color: #5140bc; font-weight: 700; }
 .reminder-dashboard-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 18px; }
-.reminder-dashboard-controls a, .reminder-schedule-note a { color: #5140bc; font-weight: 700; }
+.reminder-dashboard-controls a { color: #5140bc; font-weight: 700; }
 .reminder-preferences .calendar-status { margin: 16px 0; max-width: 100%; width: fit-content; }
-.reminder-schedule-note { color: #514b70; }
 @media (max-width: 520px) { .reminder-dashboard-controls { align-items: flex-start; flex-direction: column; } }
