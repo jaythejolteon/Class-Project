@@ -21,6 +21,37 @@ if (liveClock) {
 // Both pages use the same key so assignments entered on the Dashboard are visible on Calendar.
 const deadlineStorageKey = "studytrack-assignment-deadlines";
 const reminderStorageKey = "studytrack-reminders-enabled";
+const reminderFrequencyKey = "studytrack-reminder-frequency";
+const reminderHistoryKey = "studytrack-reminder-history";
+
+// One-time notifications use the existing 15-minute window.
+// Repeating reminders start 1 hour before due (24 hours for hourly reminders).
+const reminderOptions = Object.freeze({
+  once: { label: "Once (last 15 minutes)", windowMinutes: 15, intervalMinutes: 0 },
+  "5": { label: "Every 5 minutes (last hour)", windowMinutes: 60, intervalMinutes: 5 },
+  "15": { label: "Every 15 minutes (last hour)", windowMinutes: 60, intervalMinutes: 15 },
+  "30": { label: "Every 30 minutes (last hour)", windowMinutes: 60, intervalMinutes: 30 },
+  "60": { label: "Every hour (last 24 hours)", windowMinutes: 1440, intervalMinutes: 60 }
+});
+function readReminderOption() {
+  let value = "once";
+  try { value = localStorage.getItem(reminderFrequencyKey) || "once"; } catch {}
+  return reminderOptions[value] ? { ...reminderOptions[value], value } : { ...reminderOptions.once, value: "once" };
+}
+function readReminderHistory() {
+  try {
+    const value = JSON.parse(localStorage.getItem(reminderHistoryKey) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch { return {}; }
+}
+function forgetReminderHistory(id) {
+  try {
+    const history = readReminderHistory();
+    delete history[id];
+    localStorage.setItem(reminderHistoryKey, JSON.stringify(history));
+  } catch { /* Browser storage may be disabled. */ }
+}
+
 
 // Read and parse saved assignments. If storage is empty or corrupt, use an empty list.
 function getSavedDeadlines() {
@@ -60,7 +91,10 @@ if (deadlineForm) {
     const remainingMs = deadline.getTime() - now.getTime();
     // Save the name and due date for the calendar and browser reminders.
     const savedDeadline = { id: assignmentName + "|" + dueDate + "|" + dueTime, name: assignmentName, date: dueDate, time: dueTime, timestamp: deadline.getTime() };
-    try { saveDeadline(savedDeadline); } catch { /* Keep the checker usable if storage is unavailable. */ }
+    try {
+      saveDeadline(savedDeadline);
+      forgetReminderHistory(savedDeadline.id);
+    } catch { /* Keep the checker usable if storage is unavailable. */ }
     const hoursLeft = Math.floor(remainingMs / 3600000);
     const daysLeft = Math.floor(hoursLeft / 24);
     const dueLabel = deadline.toLocaleString([], {
@@ -214,6 +248,7 @@ function renderSavedDeadlines() {
       if (!window.confirm('Delete "' + item.name + '" from your saved assignments?')) return;
       try {
         localStorage.setItem(deadlineStorageKey, JSON.stringify(getSavedDeadlines().filter(x => x.id !== item.id)));
+        forgetReminderHistory(item.id);
         renderSavedDeadlines();
         clearDisplayedDeadline();
         refreshAssignmentCalendar();
@@ -231,6 +266,7 @@ if (clearDeadlinesButton) {
     if (!window.confirm("Delete ALL saved assignments from StudyTrack? This cannot be undone.")) return;
     try {
       localStorage.removeItem(deadlineStorageKey);
+      localStorage.removeItem(reminderHistoryKey);
       renderSavedDeadlines();
       clearDisplayedDeadline();
       refreshAssignmentCalendar();
@@ -363,76 +399,126 @@ if (assignmentCalendarGrid) {
   renderAssignmentCalendar();
 }
 
-// DESKTOP REMINDERS: run only on the Calendar page.
-// The browser must support notifications and the user must grant permission.
+// REMINDER SETTINGS: frequency is chosen on Dashboard and shared with Calendar.
+const reminderFrequencySelect = document.querySelector("#reminder-frequency");
+const reminderFrequencyStatus = document.querySelector("#reminder-frequency-status");
+const calendarReminderFrequency = document.querySelector("#calendar-reminder-frequency");
+function syncReminderFrequencyDisplay() {
+  const choice = readReminderOption();
+  if (reminderFrequencySelect) reminderFrequencySelect.value = choice.value;
+  if (calendarReminderFrequency) calendarReminderFrequency.textContent = choice.label;
+}
+syncReminderFrequencyDisplay();
+if (reminderFrequencySelect) {
+  reminderFrequencySelect.addEventListener("change", () => {
+    const value = reminderFrequencySelect.value;
+    if (!reminderOptions[value]) return;
+    try {
+      localStorage.setItem(reminderFrequencyKey, value);
+      reminderFrequencyStatus.textContent = "Saved: " + reminderOptions[value].label + ".";
+    } catch {
+      reminderFrequencyStatus.textContent = "Could not save this setting. Check your browser's storage permissions.";
+    }
+    syncReminderFrequencyDisplay();
+    if (typeof updateReminderControl === "function") updateReminderControl();
+  });
+}
+
+// DESKTOP REMINDERS: run on either the Dashboard or Calendar while the page is open.
 if (notificationButton && calendarStatus) {
-  let remindersEnabled = localStorage.getItem(reminderStorageKey) === "true";
-  // Prevent repeat popups for the same assignment during this page visit.
-  const notified = new Set();
+  let remindersEnabled = false;
+  try { remindersEnabled = localStorage.getItem(reminderStorageKey) === "true"; } catch {}
+  // This in-memory backup prevents repeat pop-ups if browser storage is unavailable.
+  const notifiedThisPage = new Map();
 
   function updateReminderControl(message) {
     notificationButton.textContent = remindersEnabled ? "Turn reminders off" : "Turn reminders on";
     notificationButton.setAttribute("aria-pressed", String(remindersEnabled));
     calendarStatus.textContent = message || (remindersEnabled
-      ? "Reminders are on. Keep this calendar open to receive pop-up notifications."
+      ? "Reminders are on — " + readReminderOption().label + ". Keep this page open for pop-up notifications."
       : "Reminders are off.");
   }
 
-  // Notify when an assignment is due within the next 15 minutes (not after it is due).
+  // Respect the selected interval, and don't notify after an assignment is due.
+  // Notification history is saved to avoid duplicates when the page reloads.
   function checkDueReminders() {
     if (!remindersEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
     const now = Date.now();
-    getSavedDeadlines().forEach(item => {
-      const remaining = item.timestamp - now;
-      if (!notified.has(item.id) && remaining > 0 && remaining <= 15 * 60 * 1000) {
-        try {
-          new Notification("Upcoming deadline: " + item.name, {
-            body: "Due " + new Date(item.timestamp).toLocaleString(),
-            tag: "studytrack-" + item.id
-          });
-          notified.add(item.id);
-        } catch (error) {
-          calendarStatus.textContent = "Could not show a notification. Check your browser and computer notification settings.";
-        }
+    const option = readReminderOption();
+    const assignments = getSavedDeadlines();
+    const history = readReminderHistory();
+    let changed = false;
+    const activeIds = new Set(assignments.map(item => item.id));
+    // Remove stale entries when assignments have been deleted or cleared.
+    for (const id of Object.keys(history)) {
+      if (!activeIds.has(id)) { delete history[id]; changed = true; }
+    }
+    for (const item of assignments) {
+      const due = Number(item.timestamp);
+      if (!Number.isFinite(due) || typeof item.name !== "string") continue;
+      const remaining = due - now;
+      if (remaining <= 0 || remaining > option.windowMinutes * 60000) continue;
+      const savedTime = Number(history[item.id]) || 0;
+      const lastTime = Math.max(savedTime, notifiedThisPage.get(item.id) || 0);
+      const intervalMs = option.intervalMinutes * 60000;
+      if (lastTime && (intervalMs === 0 || now - lastTime < intervalMs)) continue;
+      try {
+        new Notification("Upcoming deadline: " + item.name, {
+          body: "Due " + new Date(due).toLocaleString(),
+          tag: "studytrack-" + item.id
+        });
+        notifiedThisPage.set(item.id, now);
+        history[item.id] = now;
+        changed = true;
+      } catch {
+        calendarStatus.textContent = "Could not show a notification. Check your browser and computer notification settings.";
       }
-    });
+    }
+    if (changed) {
+      try { localStorage.setItem(reminderHistoryKey, JSON.stringify(history)); } catch {}
+    }
   }
 
   updateReminderControl();
-  // Turning reminders on asks permission from the browser if needed.
-  // Turning them off saves the disabled setting to localStorage.
+  // Ask permission in response to a user click; store the on/off setting for both pages.
   notificationButton.addEventListener("click", async () => {
     if (remindersEnabled) {
       remindersEnabled = false;
-      localStorage.setItem(reminderStorageKey, "false");
+      try { localStorage.setItem(reminderStorageKey, "false"); } catch {}
       updateReminderControl("Reminders are off.");
       return;
     }
-
     if (!("Notification" in window)) {
       updateReminderControl("This browser does not support desktop notifications.");
       return;
     }
     if (Notification.permission === "denied") {
-      updateReminderControl("Notifications are blocked by your browser. Allow them in this site's browser settings, then click Turn reminders on.");
+      updateReminderControl("Notifications are blocked by your browser. Allow them in the site's browser settings.");
       return;
     }
     if (Notification.permission !== "granted") {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        updateReminderControl("Notification permission was not granted. Allow notifications in browser settings to turn reminders on.");
+        updateReminderControl("Notification permission was not granted. Allow notifications in browser settings.");
         return;
       }
     }
-
     remindersEnabled = true;
-    localStorage.setItem(reminderStorageKey, "true");
-    updateReminderControl("Reminders are on. Keep this calendar open to receive pop-up notifications.");
+    try { localStorage.setItem(reminderStorageKey, "true"); } catch {}
+    updateReminderControl();
     checkDueReminders();
   });
 
-  // Check immediately, then every 30 seconds WHILE THIS PAGE IS OPEN.
-  // Closing the page stops checks: background push would require a server and service worker.
+  // Changes made in another tab are reflected here.
+  window.addEventListener("storage", event => {
+    if (event.key === reminderFrequencyKey) {
+      syncReminderFrequencyDisplay();
+      updateReminderControl();
+    } else if (event.key === reminderStorageKey) {
+      remindersEnabled = event.newValue === "true";
+      updateReminderControl();
+    }
+  });
   checkDueReminders();
   setInterval(checkDueReminders, 30000);
 }

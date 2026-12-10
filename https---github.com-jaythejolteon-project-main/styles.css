@@ -364,3 +364,29 @@ nav a:focus-visible {
 .secondary-button:hover { background: #f3f0ff; }
 :where(.danger-button,.secondary-button,.remove-event):focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
 @media (max-width: 520px) { .section-toolbar { align-items: stretch; } }
+
+
+/* Dashboard reminder preferences */
+.reminder-preferences { margin-top: 24px; }
+.reminder-preferences > p { color: #68677c; }
+.reminder-preferences label { display: block; margin: 16px 0 8px; font-weight: 700; }
+#reminder-frequency {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #d9d6e8;
+  border-radius: 9px;
+  background: #fff;
+  color: #24243b;
+  font: inherit;
+}
+#reminder-frequency:focus-visible { outline: 3px solid #d9d1ff; border-color: #6654d9; }
+.settings-help { font-size: .92rem; }
+.settings-feedback { min-height: 1.5em; margin: 8px 0; color: #5140bc; font-weight: 700; }
+.reminder-dashboard-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 18px; }
+.reminder-dashboard-controls a, .reminder-schedule-note a { color: #5140bc; font-weight: 700; }
+.reminder-preferences .calendar-status { margin: 16px 0; max-width: 100%; width: fit-content; }
+.reminder-schedule-note { color: #514b70; }
+@media (max-width: 520px) { .reminder-dashboard-controls { align-items: flex-start; flex-direction: column; } }

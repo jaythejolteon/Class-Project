@@ -43,6 +43,26 @@
             <!-- Open Calendar to see the saved assignments in its list and month grid. -->
             <p><a href="Calender.html">View your saved deadlines in the calendar</a></p>
         </section>
+        <section class="card reminder-preferences" id="reminder-settings" aria-labelledby="reminder-settings-title">
+            <h2 id="reminder-settings-title">Reminder settings</h2>
+            <p>Choose how often you want notifications about upcoming assignment deadlines.</p>
+            <label for="reminder-frequency">How often should StudyTrack notify you?</label>
+            <select id="reminder-frequency" aria-describedby="reminder-frequency-help">
+                <option value="once">Once (during the last 15 minutes)</option>
+                <option value="5">Every 5 minutes (during the last hour)</option>
+                <option value="15">Every 15 minutes (during the last hour)</option>
+                <option value="30">Every 30 minutes (during the last hour)</option>
+                <option value="60">Every hour (during the last 24 hours)</option>
+            </select>
+            <p id="reminder-frequency-help" class="settings-help">Your selection saves automatically in this browser and applies to all saved assignments.</p>
+            <p id="reminder-frequency-status" class="settings-feedback" role="status" aria-live="polite"></p>
+            <div class="reminder-dashboard-controls">
+                <button id="notify" class="notification-button" type="button">Turn reminders on</button>
+                <a href="Calender.html">Open assignment calendar</a>
+            </div>
+            <p id="demo-logs" class="calendar-status" role="status" aria-live="polite">Reminders are off.</p>
+            <p class="settings-help">To receive desktop pop-ups, allow notifications in your browser and keep the Dashboard or Calendar page open. Reminders are not sent when both pages are closed.</p>
+        </section>
     </main>
     <script src="script.js" defer></script>
 </body>
