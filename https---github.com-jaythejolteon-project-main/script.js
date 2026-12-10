@@ -422,6 +422,44 @@ if (reminderFrequencySelect) {
   });
 }
 
+// Windows/browser notification test. This checks site permission independently of
+// whether assignment reminders are enabled, making troubleshooting easier.
+const notificationTestButton = document.querySelector("#test-notification");
+const notificationTestResult = document.querySelector("#notification-test-result");
+if (notificationTestButton && notificationTestResult) {
+  notificationTestButton.addEventListener("click", async () => {
+    function explain(message) { notificationTestResult.textContent = message; }
+    if (!window.isSecureContext) {
+      explain("Browser notifications require a secure website (HTTPS or localhost). If you opened Home_Page.html as a file, try running StudyTrack on a local web server or HTTPS website.");
+      return;
+    }
+    if (!("Notification" in window)) {
+      explain("This browser does not support desktop notifications here. Try opening StudyTrack in a browser that supports notifications.");
+      return;
+    }
+    if (Notification.permission === "denied") {
+      explain("Notifications are BLOCKED for this page. Allow them in your browser's site settings, then test again.");
+      return;
+    }
+    try {
+      if (Notification.permission !== "granted") {
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") {
+          explain("Permission was not granted. Allow notifications in the browser's site settings, then test again.");
+          return;
+        }
+      }
+      new Notification("StudyTrack test notification", {
+        body: "If you see this Windows pop-up, StudyTrack is allowed to send notifications.",
+        tag: "studytrack-test-" + Date.now()
+      });
+      explain("Test notification requested. If no pop-up appears, check Windows Settings > System > Notifications, your browser's banner permissions, and Do not disturb. This test does not turn on assignment reminders.");
+    } catch (error) {
+      explain("The browser could not display a notification: " + (error && error.message ? error.message : "Unknown error") + ". Try HTTPS or localhost and check browser site permissions.");
+    }
+  });
+}
+
 // Reminder controls belong to Dashboard. Notifications can still run on Calendar.
 if (notificationButton || document.querySelector(".calendar-page")) {
   let remindersEnabled = false;
@@ -496,6 +534,10 @@ if (notificationButton || document.querySelector(".calendar-page")) {
     }
     if (Notification.permission === "denied") {
       updateReminderControl("Notifications are blocked by your browser. Allow them in the site's browser settings.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      updateReminderControl("Browser notifications require HTTPS or localhost. If you opened an HTML file directly, run StudyTrack through a local server or a secure website.");
       return;
     }
     if (Notification.permission !== "granted") {

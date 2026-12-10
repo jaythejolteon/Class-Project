@@ -385,3 +385,19 @@ nav a:focus-visible {
 .reminder-dashboard-controls a { color: #5140bc; font-weight: 700; }
 .reminder-preferences .calendar-status { margin: 16px 0; max-width: 100%; width: fit-content; }
 @media (max-width: 520px) { .reminder-dashboard-controls { align-items: flex-start; flex-direction: column; } }
+
+/* Troubleshoot Windows/browser desktop notifications from Dashboard. */
+.test-notification-button {
+  min-height: 46px;
+  padding: 11px 16px;
+  border: 1px solid #6654d9;
+  border-radius: 10px;
+  background: #fff;
+  color: #5140bc;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.test-notification-button:hover { background: #f3f0ff; }
+.test-notification-button:focus-visible { outline: 3px solid #d9d1ff; outline-offset: 3px; }
+.notification-test-result { color: #514b70; font-size: .94rem; margin: 10px 0 0; }
