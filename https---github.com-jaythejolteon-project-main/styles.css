@@ -165,14 +165,9 @@ nav a:focus-visible {
     margin: 28px auto;
   }
 }
-#demo-logs {
-  width: 90%;
-  height: 100px;
-  background-color: #080000;
-  overflow-x: auto;
-  padding: 10px;
-  margin-top: 10px;
-}
+/* Compact status label instead of an oversized black reminder box. */
+#demo-logs { max-width: 100%; height: auto; background: #ece9ff; overflow-wrap: anywhere; }
+#demo-logs[hidden], #dismiss-reminder-status[hidden] { display: none; }
 
 .calendar-page {
   width: min(100% - 32px, 1180px);
@@ -233,23 +228,6 @@ nav a:focus-visible {
   outline-offset: 3px;
 }
 
-.calendar-card {
-  overflow: hidden;
-  height: min(68vh, 680px);
-  min-height: 520px;
-  background: #ffffff;
-  border: 1px solid #e9e7f3;
-  border-radius: 18px;
-  box-shadow: 0 16px 42px rgba(43, 36, 92, 0.09);
-}
-
-.calendar-card iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  display: block;
-}
-
 .calendar-status {
   width: fit-content;
   margin: 14px 0 0 auto;
@@ -267,10 +245,6 @@ nav a:focus-visible {
     flex-direction: column;
   }
 
-  .calendar-card {
-    height: 560px;
-    min-height: 0;
-  }
 }
 .event-planner, .saved-events {
   margin: 24px 0;
@@ -375,3 +349,18 @@ nav a:focus-visible {
   .assignment-calendar-event { font-size: .64rem; padding: 3px; }
   .assignment-day-number { font-size: .72rem; }
 }
+
+/* Saved assignment and reminder controls */
+.section-toolbar, .reminder-status-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.section-toolbar { margin-bottom: 12px; }
+.section-toolbar h2 { margin: 0; }
+.reminder-status-toolbar { margin-top: 16px; }
+.reminder-status-toolbar .calendar-status { margin: 0; }
+.danger-button, .secondary-button { border-radius: 9px; padding: 10px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.danger-button { border: 1px solid #b42332; background: #b42332; color: #fff; }
+.danger-button:hover:not(:disabled) { background: #8d1522; }
+.danger-button:disabled { opacity: .5; cursor: not-allowed; }
+.secondary-button { border: 1px solid #d9d6e8; background: #fff; color: #5140bc; }
+.secondary-button:hover { background: #f3f0ff; }
+:where(.danger-button,.secondary-button,.remove-event):focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+@media (max-width: 520px) { .section-toolbar { align-items: stretch; } }

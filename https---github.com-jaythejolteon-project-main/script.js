@@ -175,29 +175,71 @@ if (eventForm) {
   renderEvents();
 }
 
-// CALENDAR: render the saved assignment list under "Saved assignment deadlines".
+// CALENDAR: add/delete browser-saved deadlines and refresh the month grid.
 const notificationButton = document.querySelector("#notify");
 const calendarStatus = document.querySelector("#demo-logs");
 const savedDeadlinesList = document.querySelector("#saved-deadlines");
 const deadlinesEmpty = document.querySelector("#deadlines-empty");
-if (savedDeadlinesList) {
+const clearDeadlinesButton = document.querySelector("#clear-deadlines");
+let refreshAssignmentCalendar = () => {};
+let clearDisplayedDeadline = () => {};
+let jumpToSavedDeadline = () => {};
+
+function renderSavedDeadlines() {
+  if (!savedDeadlinesList) return;
   const deadlines = getSavedDeadlines().sort((a, b) => a.timestamp - b.timestamp);
+  savedDeadlinesList.replaceChildren();
   deadlinesEmpty.hidden = deadlines.length > 0;
+  if (clearDeadlinesButton) clearDeadlinesButton.disabled = deadlines.length === 0;
   deadlines.forEach(item => {
     const li = document.createElement("li");
     li.className = "event-item";
     const details = document.createElement("div");
-    const title = document.createElement("h3");
-    title.textContent = item.name;
+    const linkButton = document.createElement("button");
+    linkButton.type = "button";
+    linkButton.className = "assignment-list-link";
+    linkButton.textContent = item.name;
+    linkButton.addEventListener("click", () => jumpToSavedDeadline(item));
     const when = document.createElement("p");
-    when.textContent = new Date(item.timestamp).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    details.append(title, when);
-    li.append(details);
+    when.textContent = new Date(item.timestamp).toLocaleString([], {
+      weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+    });
+    details.append(linkButton, when);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-event";
+    remove.textContent = "Delete";
+    remove.setAttribute("aria-label", "Delete " + item.name);
+    remove.addEventListener("click", () => {
+      if (!window.confirm('Delete "' + item.name + '" from your saved assignments?')) return;
+      try {
+        localStorage.setItem(deadlineStorageKey, JSON.stringify(getSavedDeadlines().filter(x => x.id !== item.id)));
+        renderSavedDeadlines();
+        clearDisplayedDeadline();
+        refreshAssignmentCalendar();
+      } catch {
+        window.alert("Could not delete this assignment. Check browser storage settings.");
+      }
+    });
+    li.append(details, remove);
     savedDeadlinesList.append(li);
   });
 }
+if (clearDeadlinesButton) {
+  clearDeadlinesButton.addEventListener("click", () => {
+    if (getSavedDeadlines().length === 0) return;
+    if (!window.confirm("Delete ALL saved assignments from StudyTrack? This cannot be undone.")) return;
+    try {
+      localStorage.removeItem(deadlineStorageKey);
+      renderSavedDeadlines();
+      clearDisplayedDeadline();
+      refreshAssignmentCalendar();
+    } catch { window.alert("Could not clear assignments. Check browser storage settings."); }
+  });
+}
+renderSavedDeadlines();
 // BUILT-IN ASSIGNMENT CALENDAR: reads the same saved deadlines as the Dashboard.
-// This is a separate calendar from the embedded Google Calendar below it.
+// It is the only calendar displayed on the page.
 const assignmentCalendarGrid = document.querySelector("#assignment-calendar-grid");
 if (assignmentCalendarGrid) {
   const monthLabel = document.querySelector("#assignment-calendar-month");
@@ -293,20 +335,11 @@ if (assignmentCalendarGrid) {
     document.querySelector(".assignment-calendar").scrollIntoView({behavior: "smooth", block: "start"});
   }
 
-  // Existing saved assignment names also jump straight to their month and date.
-  if (savedDeadlinesList) {
-    Array.from(savedDeadlinesList.children).forEach((li, index) => {
-      const item = getSavedDeadlines().sort((a, b) => a.timestamp - b.timestamp)[index];
-      const title = li.querySelector("h3");
-      if (!item || !title) return;
-      const linkButton = document.createElement("button");
-      linkButton.type = "button";
-      linkButton.className = "assignment-list-link";
-      linkButton.textContent = item.name;
-      linkButton.addEventListener("click", () => jumpToDeadline(item));
-      title.replaceChildren(linkButton);
-    });
-  }
+  jumpToSavedDeadline = jumpToDeadline;
+  refreshAssignmentCalendar = renderAssignmentCalendar;
+  clearDisplayedDeadline = () => {
+    selection.textContent = "Select an assignment to see its deadline.";
+  };
 
   // The arrows change months; Today jumps back to the current month.
   document.querySelector("#assignment-calendar-prev").addEventListener("click", () => {
@@ -402,4 +435,17 @@ if (notificationButton && calendarStatus) {
   // Closing the page stops checks: background push would require a server and service worker.
   checkDueReminders();
   setInterval(checkDueReminders, 30000);
+}
+
+// Hide the reminder status without changing whether notifications are enabled.
+const dismissReminderStatus = document.querySelector("#dismiss-reminder-status");
+if (dismissReminderStatus && calendarStatus) {
+  dismissReminderStatus.addEventListener("click", () => {
+    calendarStatus.hidden = true;
+    dismissReminderStatus.hidden = true;
+  });
+  if (notificationButton) notificationButton.addEventListener("click", () => {
+    calendarStatus.hidden = false;
+    dismissReminderStatus.hidden = false;
+  });
 }

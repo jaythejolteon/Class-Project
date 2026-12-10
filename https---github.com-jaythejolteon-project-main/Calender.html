@@ -26,7 +26,10 @@
         </section>
         <!-- script.js fills this list from assignments saved by the Dashboard in localStorage. -->
         <section class="card" aria-labelledby="saved-deadlines-title">
-            <h2 id="saved-deadlines-title">Saved assignment deadlines</h2>
+            <div class="section-toolbar">
+                <h2 id="saved-deadlines-title">Saved assignment deadlines</h2>
+                <button id="clear-deadlines" type="button" class="danger-button">Clear all assignments</button>
+            </div>
             <p id="deadlines-empty">Deadlines you check on the Dashboard will appear here.</p>
             <ul id="saved-deadlines" class="event-list"></ul>
         </section>
@@ -48,14 +51,11 @@
             <div id="assignment-calendar-grid" class="assignment-calendar-grid" role="grid" aria-label="Assignment due dates"></div>
             <p id="assignment-calendar-selection" class="assignment-calendar-selection" role="status" aria-live="polite">Select an assignment to see its deadline.</p>
         </section>
-        <!-- This iframe only DISPLAYS Google Calendar. Browser-saved assignments do not sync to Google automatically. -->
-        <section class="calendar-card" aria-label="StudyTrack Google Calendar">
-            <iframe title="StudyTrack Google Calendar"
-                src="https://calendar.google.com/calendar/embed?src=e85f72d428e33f291cdb890d60a97392c4bf70a3e046c698c560a16f32bff619%40group.calendar.google.com&ctz=America%2FNew_York"
-                loading="lazy"></iframe>
-        </section>
         <!-- script.js updates this status when reminders are switched on/off or permission is blocked. -->
-        <p id="demo-logs" class="calendar-status" role="status" aria-live="polite">Reminders are currently off.</p>
+        <div class="reminder-status-toolbar">
+            <p id="demo-logs" class="calendar-status" role="status" aria-live="polite">Reminders are currently off.</p>
+            <button type="button" id="dismiss-reminder-status" class="secondary-button">Hide message</button>
+        </div>
     </main>
     <script src="script.js" defer></script>
 </body>
